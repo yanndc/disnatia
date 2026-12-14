@@ -51,7 +51,7 @@ export async function runEodReportJob(now = new Date()): Promise<RunEodReportRes
       : gainPct === null
         ? `${gainCad >= 0 ? "+" : ""}${formatCurrency(gainCad)}`
         : `${gainCad >= 0 ? "+" : ""}${formatCurrency(gainCad)} (${gainPct >= 0 ? "+" : ""}${formatPercent(gainPct)})`;
-  const subject = `Rapport fin de journée — ${data.sessionDate} — ${gainStr}`;
+  const subject = `${gainStr} — Rapport de fin de journée`;
 
   const recipient = getEodReportTo();
   const { id } = await sendHtmlEmail({ subject, html });
