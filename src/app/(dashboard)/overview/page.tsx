@@ -14,7 +14,10 @@ import { MarketIndicesTicker } from "@/features/market/market-indices-ticker";
 import { PortfolioNewsHighlights } from "@/features/news/portfolio-news-highlights";
 import { DisnatDriftCard } from "@/features/portfolio/disnat-drift-card";
 import { formatCurrency, formatPercent } from "@/lib/utils";
+import { OVERVIEW_BLOCK_LABELS } from "@/lib/overview-layout";
+import { OverviewBlocks, type OverviewBlockWidget } from "./overview-blocks";
 import { OverviewFilteredSections } from "./overview-filtered-sections";
+import { OverviewLayoutToolbar } from "./overview-layout-toolbar";
 
 export const dynamic = "force-dynamic";
 
@@ -124,6 +127,42 @@ export default async function OverviewPage() {
         )
       : null;
 
+  // Widgets réordonnables de la page (ordre enregistré côté navigateur, mode édition explicite).
+  const overviewWidgets: OverviewBlockWidget[] = [
+    {
+      id: "indices",
+      label: OVERVIEW_BLOCK_LABELS.indices,
+      node: <MarketIndicesTicker />,
+    },
+    {
+      id: "performance",
+      label: OVERVIEW_BLOCK_LABELS.performance,
+      node:
+        performancePayload && performancePayload.accounts.length > 0 ? (
+          <OverviewFilteredSections
+            payload={performancePayload}
+            baseNonFinancialAssetsCad={summary.nonFinancialTotalCad}
+          />
+        ) : (
+          <Card className="border-dashed border-slate-300 bg-slate-50/60">
+            <CardContent className="py-6 text-sm text-slate-500">
+              Les indicateurs de performance ne sont pas encore disponibles.
+            </CardContent>
+          </Card>
+        ),
+    },
+    {
+      id: "drift",
+      label: OVERVIEW_BLOCK_LABELS.drift,
+      node: <DisnatDriftCard />,
+    },
+    {
+      id: "news",
+      label: OVERVIEW_BLOCK_LABELS.news,
+      node: <PortfolioNewsHighlights />,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <section className="flex flex-wrap items-end justify-between gap-3">
@@ -142,27 +181,12 @@ export default async function OverviewPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge tone={dataHealthTone} label={`Santé des données : ${dataHealthLabel}`} />
+          <OverviewLayoutToolbar />
           <RefreshQuotesButton />
         </div>
       </section>
 
-      <MarketIndicesTicker />
-
-      {performancePayload && performancePayload.accounts.length > 0 ? (
-        <OverviewFilteredSections
-          payload={performancePayload}
-          baseNonFinancialAssetsCad={summary.nonFinancialTotalCad}
-        />
-      ) : (
-        <Card className="border-dashed border-slate-300 bg-slate-50/60">
-          <CardContent className="py-6 text-sm text-slate-500">
-            Les indicateurs de performance ne sont pas encore disponibles.
-          </CardContent>
-        </Card>
-      )}
-
-      <DisnatDriftCard />
-      <PortfolioNewsHighlights />
+      <OverviewBlocks widgets={overviewWidgets} />
     </div>
   );
 }

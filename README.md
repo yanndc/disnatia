@@ -202,7 +202,7 @@ Le format Disnat peut varier selon le type d'export. La V1 sépare les lignes de
 
 ## Pages
 
-- `/overview`: KPI, exposition par devise, top positions, variation vs import précédent, fil « Nouvelles qui touchent vos positions »
+- `/overview`: KPI, exposition par devise, top positions, variation vs import précédent, fil « Nouvelles qui touchent vos positions ». Les widgets (blocs de la page et sections Allocation / Performance / Marché / Contrôle) se réordonnent via le bouton **« Réorganiser les widgets »** : mode édition explicite, déplacement par boutons ↑ ↓, rien n'est enregistré avant « Enregistrer » (ordre stocké dans le navigateur, clé `disnatia.overview.layout.v1`)
 - `/imports`: upload CSV, preview, validation, sauvegarde, historique
 - `/positions`: table triable et recherchable du dernier import
 - `/nouvelles`: fil de nouvelles d'investissement (RSS) scoré contre le portefeuille

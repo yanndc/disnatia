@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { CurrencyExposureKpiCard } from "@/features/portfolio/currency-exposure-kpi-card";
 import { DailyPerformanceHistoryCard } from "@/features/portfolio/daily-performance-history-card";
@@ -20,6 +20,9 @@ import { TopPositionsKpiCard } from "@/features/portfolio/top-positions-kpi-card
 import { type PerformanceFilterState, type PerformanceIndicatorPayload } from "@/features/portfolio/performance-indicator-types";
 import { formatAggregatedTickerLabel, resolveAggregationGroupMeta } from "@/features/portfolio/ticker-aggregation-groups";
 import { formatCurrency, formatPercent, normalizeCurrency } from "@/lib/utils";
+import { OVERVIEW_SECTION_LABELS, type OverviewSectionId } from "@/lib/overview-layout";
+import { OverviewEditBar } from "./overview-edit-bar";
+import { moveOverviewSection, useOverviewLayoutState } from "./overview-layout-store";
 
 function toCadEquivalent(value: number, currency: string, usdToCad: number | null): number {
   if (normalizeCurrency(currency) === "USD" && usdToCad !== null) return value * usdToCad;
@@ -69,6 +72,7 @@ export function OverviewFilteredSections({
   baseNonFinancialAssetsCad: number;
 }) {
   const [filters, setFilters] = useState<PerformanceFilterState>(() => parseStoredFilters(payload));
+  const { editing, saved, draft } = useOverviewLayoutState();
   const [marketReport, setMarketReport] = useState<SessionTickerMiniReportData | null>(null);
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketLoading, setMarketLoading] = useState(false);
@@ -274,10 +278,8 @@ export function OverviewFilteredSections({
 
   const compositionDetail = `${selectedAccounts.length} comptes filtrés · ${disnatKeys.length} Disnat · ${externalKeys.length} externes`;
 
-  return (
-    <div className="space-y-8">
-      <PerformanceIndicatorCard payload={payload} filtersOnly />
-
+  const sectionNodes: Record<OverviewSectionId, ReactNode> = {
+    allocation: (
       <OverviewSection title="Allocation" description="Répartition du portefeuille pour le périmètre filtré">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <PortfolioCompositionKpiCard
@@ -292,15 +294,17 @@ export function OverviewFilteredSections({
           <TopPositionsKpiCard topPositions={topPositions} totalValue={allocation.totalCad} />
         </div>
       </OverviewSection>
-
+    ),
+    performance: (
       <OverviewSection title="Performance" description="Indicateurs de rendement pour le périmètre filtré">
         <div className="space-y-4">
           <DailyPerformanceHistoryCard payload={payload} accountKeys={activeAccountKeys} />
           <PerformanceIndicatorCard payload={payload} hideFiltersHeader />
         </div>
       </OverviewSection>
-
-      <OverviewSection title="Marche" description="Fluctuations par séance (scope comptes/portefeuille)">
+    ),
+    marche: (
+      <OverviewSection title="Marché" description="Fluctuations par séance (scope comptes/portefeuille)">
         {marketLoading ? (
           <Card className="border-dashed border-slate-300 bg-slate-50/60">
             <CardContent className="py-6 text-sm text-slate-500">Chargement du rapport marché…</CardContent>
@@ -315,24 +319,51 @@ export function OverviewFilteredSections({
           </Card>
         )}
       </OverviewSection>
-
-      <OverviewSection title="Controle" description="Reconciliation Disnat pour le périmètre filtré">
+    ),
+    controle: (
+      <OverviewSection title="Contrôle" description="Réconciliation Disnat pour le périmètre filtré">
         <section className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm">
           <div className="mt-1 grid gap-2 text-xs sm:grid-cols-2 xl:grid-cols-3">
-            <MetricChip label="Reference fichier" value={formatCurrency(control.disnatReferenceTotalCad, "CAD")} />
+            <MetricChip label="Référence fichier" value={formatCurrency(control.disnatReferenceTotalCad, "CAD")} />
             <MetricChip
-              label="Ecart"
+              label="Écart"
               value={formatCurrency(control.driftCad, "CAD")}
               tone={Math.abs(control.driftCad) > 0 ? "warning" : "neutral"}
             />
             <MetricChip
-              label="Ecart %"
+              label="Écart %"
               value={control.driftPct === null ? "Non disponible" : formatPercent(control.driftPct)}
               tone={control.isHigh ? "warning" : "neutral"}
             />
           </div>
         </section>
       </OverviewSection>
+    ),
+  };
+  const sectionOrder = editing ? draft.sections : saved.sections;
+
+  return (
+    <div className="space-y-8">
+      <PerformanceIndicatorCard payload={payload} filtersOnly />
+
+      {sectionOrder.map((id, index) => {
+        const node = sectionNodes[id];
+        if (!editing) return <Fragment key={id}>{node}</Fragment>;
+        return (
+          <div
+            key={id}
+            className="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/20 p-2 sm:p-3"
+          >
+            <OverviewEditBar
+              label={OVERVIEW_SECTION_LABELS[id]}
+              position={index}
+              total={sectionOrder.length}
+              onMove={(direction) => moveOverviewSection(id, direction)}
+            />
+            {node}
+          </div>
+        );
+      })}
     </div>
   );
 }
