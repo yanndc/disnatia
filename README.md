@@ -6,7 +6,6 @@ DisnatIA est un tableau de bord web pour analyser un portefeuille d'actions Disn
 
 - Next.js App Router, TypeScript, Tailwind CSS
 - Composants UI sobres inspirés shadcn/ui
-- TanStack Table pour les positions
 - Recharts pour les graphiques
 - Papa Parse pour le CSV
 - Zod et React Hook Form pour validation/formulaires

@@ -16,7 +16,6 @@ function verifyCronSecret(request: NextRequest): boolean {
 }
 
 function missingEnvReason(): string | null {
-  if (!process.env.CRON_SECRET?.trim()) return "CRON_SECRET manquant";
   if (!process.env.RESEND_API_KEY?.trim()) return "RESEND_API_KEY manquant";
   if (!process.env.EOD_REPORT_FROM?.trim()) return "EOD_REPORT_FROM manquant";
   if (!process.env.EOD_REPORT_TO?.trim()) return "EOD_REPORT_TO manquant";
@@ -33,6 +32,9 @@ function cronNowFromRequest(request: NextRequest): Date {
 }
 
 export async function POST(request: NextRequest) {
+  if (!process.env.CRON_SECRET?.trim()) {
+    return NextResponse.json({ error: "CRON_SECRET manquant sur le serveur." }, { status: 503 });
+  }
   if (!verifyCronSecret(request)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
