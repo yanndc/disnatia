@@ -7,7 +7,7 @@
     "build": "node scripts/vercel-build.cjs",
     "start": "next start",
     "lint": "eslint",
-    "release:notes": "node ../ChatNorris/scripts/journal.mjs --project . --write --publish",
+    "release:notes": "node ../Norris/scripts/journal.mjs --project . --write --publish",
     "release:prod": "vercel --prod --yes && npm run release:notes",
     "icons": "node scripts/generate-icons.cjs",
     "test": "pnpm exec tsx --test src/features/portfolio/**/*.test.ts src/features/reports/**/*.test.ts src/features/news/**/*.test.ts src/features/imports/**/*.test.ts src/lib/*.test.ts src/lib/market/**/*.test.ts src/lib/csv/**/*.test.ts",
@@ -50,7 +50,7 @@
     "resend": "^6.25.0",
     "tailwind-merge": "^3.6.0",
     "tsx": "^4.23.13",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.5.4"
   },
   "devDependencies": {

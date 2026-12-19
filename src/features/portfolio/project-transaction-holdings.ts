@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   GLOBAL_TRANSACTION_DUPLICATE_SCOPE,
   txFingerprint,
@@ -51,6 +52,13 @@ type PositionState = {
   /** Dernière classe d'actif connue sur une opération liée à cette position. */
   assetType: string | null;
 };
+
+/**
+ * Client Prisma accepté par la projection : le client global ou une transaction en cours
+ * (`prisma.$transaction(tx => projectHoldingsFromTransactions(tx))`) pour un remplacement
+ * atomique des avoirs.
+ */
+type DbClient = Prisma.TransactionClient;
 
 /** Identifiant `sourceImportId` des lignes issues de `projectHoldingsFromTransactions`. */
 export const PROJECTED_HOLDINGS_SOURCE_ID = "transactions-projection";
@@ -472,8 +480,8 @@ function dedupeGlobalTransactions(transactions: ProjectableTransaction[]) {
   });
 }
 
-async function accountStateByKey() {
-  const rows = await prisma.portfolioAccountState.findMany({
+async function accountStateByKey(client: DbClient = prisma) {
+  const rows = await client.portfolioAccountState.findMany({
     select: {
       accountKey: true,
       accountName: true,
@@ -487,8 +495,9 @@ async function replaceDailyHoldings(
   dailyEvents: Map<string, Map<string, PositionState>>,
   fromDate: Date | null,
   accountsByKey: Awaited<ReturnType<typeof accountStateByKey>>,
+  client: DbClient = prisma,
 ) {
-  await prisma.portfolioDailyHolding.deleteMany({
+  await client.portfolioDailyHolding.deleteMany({
     where: { source: "transactions" },
   });
 
@@ -550,7 +559,7 @@ async function replaceDailyHoldings(
 
   const chunkSize = 500;
   for (let i = 0; i < rows.length; i += chunkSize) {
-    await prisma.portfolioDailyHolding.createMany({
+    await client.portfolioDailyHolding.createMany({
       data: rows.slice(i, i + chunkSize),
       skipDuplicates: true,
     });
@@ -559,8 +568,8 @@ async function replaceDailyHoldings(
   return rows.length;
 }
 
-export async function projectHoldingsFromTransactions() {
-  const raw = await prisma.portfolioTransactionLine.findMany({
+export async function projectHoldingsFromTransactions(client: DbClient = prisma) {
+  const raw = await client.portfolioTransactionLine.findMany({
     where: {
       accountKey: { not: null },
       ticker: { not: null },
@@ -617,7 +626,7 @@ export async function projectHoldingsFromTransactions() {
     }
   }
 
-  const accountsByKey = await accountStateByKey();
+  const accountsByKey = await accountStateByKey(client);
   const datedTransactions = transactions
     .map(txDate)
     .filter((date): date is Date => date !== null);
@@ -629,7 +638,7 @@ export async function projectHoldingsFromTransactions() {
     const accountName = account?.accountName ?? state.accountName ?? state.accountKey;
     const accountNumber = account?.accountNumber ?? state.accountNumber;
 
-    await prisma.portfolioHolding.upsert({
+    await client.portfolioHolding.upsert({
       where: {
         accountKey_ticker_currency: {
           accountKey: state.accountKey,
@@ -670,7 +679,7 @@ export async function projectHoldingsFromTransactions() {
   const openKeys = new Set(
     openStates.map((state) => `${state.accountKey}${KEY_SEPARATOR}${state.ticker}${KEY_SEPARATOR}${state.currency}`),
   );
-  const projectedHoldings = await prisma.portfolioHolding.findMany({
+  const projectedHoldings = await client.portfolioHolding.findMany({
     where: { sourceImportId: PROJECTED_HOLDINGS_SOURCE_ID },
     select: { accountKey: true, ticker: true, currency: true },
   });
@@ -681,7 +690,7 @@ export async function projectHoldingsFromTransactions() {
       ),
   );
   if (staleProjectedHoldings.length > 0) {
-    await prisma.portfolioHolding.deleteMany({
+    await client.portfolioHolding.deleteMany({
       where: {
         sourceImportId: PROJECTED_HOLDINGS_SOURCE_ID,
         OR: staleProjectedHoldings.map((holding) => ({
@@ -693,7 +702,7 @@ export async function projectHoldingsFromTransactions() {
     });
   }
 
-  const dailyRowsProjected = await replaceDailyHoldings(dailyEvents, earliestDate, accountsByKey);
+  const dailyRowsProjected = await replaceDailyHoldings(dailyEvents, earliestDate, accountsByKey, client);
 
   return {
     transactionsConsidered: transactions.length,

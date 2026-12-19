@@ -350,14 +350,22 @@ export async function POST(request: Request) {
     const asOf = temporal.dataTo ?? savedImport.importedAt;
     await upsertPortfolioStateFromSnapshot(snapshot, savedImport.id, asOf);
 
-    await prisma.portfolioHolding.deleteMany({
-      where: { NOT: { sourceImportId: PROJECTED_HOLDINGS_SOURCE_ID } },
-    });
-
-    if ((await prisma.portfolioTransactionLine.count()) > 0) {
-      await projectHoldingsFromTransactions().catch((error) => {
-        console.error("Projection après import portefeuille échouée", error);
-      });
+    // Suppression des avoirs « fichier » + re-projection dans UNE transaction : si la
+    // projection échoue, les avoirs précédents sont conservés (plus d'état vide).
+    try {
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.portfolioHolding.deleteMany({
+            where: { NOT: { sourceImportId: PROJECTED_HOLDINGS_SOURCE_ID } },
+          });
+          if ((await tx.portfolioTransactionLine.count()) > 0) {
+            await projectHoldingsFromTransactions(tx);
+          }
+        },
+        { timeout: 180_000, maxWait: 10_000 },
+      );
+    } catch (error) {
+      console.error("Projection après import portefeuille échouée", error);
     }
 
     await refreshLiveQuotesForLatestImport().catch(() => {});
