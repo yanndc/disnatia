@@ -7,23 +7,20 @@ import {
   notifySessionIntegrityFailure,
   repairSessionDataForExpectedSession,
 } from "@/features/portfolio/session-data-integrity";
+import { hasValidBearerToken } from "@/lib/security";
 
 export const maxDuration = 300;
 
 function verifyCronSecret(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  const auth = request.headers.get("authorization");
-  return auth === `Bearer ${secret}`;
+  return hasValidBearerToken(request, process.env.CRON_SECRET);
 }
 
 export async function POST(request: NextRequest) {
+  if (!process.env.CRON_SECRET?.trim()) {
+    return NextResponse.json({ error: "CRON_SECRET manquant sur le serveur." }, { status: 503 });
+  }
   if (!verifyCronSecret(request)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  }
-
-  if (!process.env.CRON_SECRET?.trim()) {
-    return NextResponse.json({ skipped: true, reason: "CRON_SECRET manquant" });
   }
 
   const force = request.nextUrl.searchParams.get("force") === "1";

@@ -314,7 +314,20 @@ export function PositionTransactionsModal({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [tab, setTab] = useState<"operations" | "quotes">("operations");
+  const positionKey = position
+    ? `${position.accountKey ?? ""}|${position.ticker}|${position.currency}`
+    : null;
+  // L'onglet est mémorisé par position : changer de ligne repart sur « Opérations »
+  // sans reset dans un effet (pas de setState synchrone dans le corps de l'effet).
+  const [tabState, setTabState] = useState<{ positionKey: string | null; tab: "operations" | "quotes" }>({
+    positionKey: null,
+    tab: "operations",
+  });
+  const tab = tabState.positionKey === positionKey ? tabState.tab : "operations";
+  const setTab = useCallback(
+    (next: "operations" | "quotes") => setTabState({ positionKey, tab: next }),
+    [positionKey],
+  );
   const [rows, setRows] = useState<ApiRow[] | null>(null);
   const [quoteHistory, setQuoteHistory] = useState<QuoteHistoryPayload | null>(null);
   const [loading, setLoading] = useState(false);
@@ -383,11 +396,13 @@ export function PositionTransactionsModal({
   }, [position]);
 
   useEffect(() => {
-    if (open && position) {
-      setTab("operations");
+    if (!open || !position) return;
+    // Chargement différé d'un tick : évite un setState synchrone dans le corps de l'effet.
+    const timer = window.setTimeout(() => {
       void load();
       void loadQuotes();
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [open, position, load, loadQuotes]);
 
   useEffect(() => {

@@ -11,9 +11,13 @@ import {
   parseDisnatSummaryScopes,
 } from "@/lib/csv/disnat-summary";
 import { prisma } from "@/lib/db/prisma";
+import { safeEqual } from "@/lib/security";
 import { POST as importRoutePost } from "@/app/api/imports/route";
 
 export const maxDuration = 300;
+
+/** Taille maximale du HTML posté par le favori (page Disnat complète) : ~12 Mo. */
+const MAX_HTML_BYTES = 12 * 1024 * 1024;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -30,15 +34,21 @@ async function latestUsdCadRate(date: Date): Promise<number | null> {
 /** Origines autorisées à appeler cet endpoint depuis un favori (page Disnat ouverte). */
 const ALLOWED_ORIGINS = ["https://tmw.secure.vmd.ca", "https://www.disnat.com"];
 
+/**
+ * CORS strict : l'en-tête `Access-Control-Allow-Origin` n'est émis que pour une origine
+ * de la liste blanche (pas de repli silencieux sur la première origine).
+ */
 function corsHeaders(origin: string | null): Record<string, string> {
-  const allowed = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
+  const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "content-type, x-disnat-token",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
 }
 
 /** Préflight CORS pour le favori. */
@@ -67,7 +77,7 @@ export async function POST(request: Request) {
   }
 
   const token = request.headers.get("x-disnat-token")?.trim();
-  if (token !== expected) {
+  if (!token || !safeEqual(token, expected)) {
     return NextResponse.json({ error: "Jeton invalide." }, { status: 401, headers });
   }
 
@@ -78,7 +88,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400, headers });
   }
 
-  const html = payload.html ?? "";
+  const html = typeof payload.html === "string" ? payload.html : "";
+  if (Buffer.byteLength(html, "utf8") > MAX_HTML_BYTES) {
+    return NextResponse.json(
+      { error: "Page trop volumineuse : envoie l'onglet « Historique » plutôt que la page entière." },
+      { status: 413, headers },
+    );
+  }
   if (html.length < 500) {
     return NextResponse.json(
       { error: "Contenu de page trop court — ouvre l'onglet « Historique » avant d'envoyer." },

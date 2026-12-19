@@ -2,28 +2,36 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { RefreshQuotesButton } from "@/features/portfolio/refresh-quotes-button";
-import type { EnrichedPosition } from "@/features/portfolio/live-enrichment";
 import { formatCurrency, formatNumber, formatPercent, normalizeCurrency } from "@/lib/utils";
 import type { AccountWithStats } from "./comptes-types";
 import {
   RECON_COLUMNS_STORAGE_KEY,
   aggregateByCurrency,
   aggregateDayTitresForSubset,
-  accountDriftTitresCad,
   consolidatedDayTitresCadState,
   driftCellClass,
   emptyDayTitresState,
   ownerConsolidatedCad,
   ownerDriftNetCad,
-  scaleUsdTitresDayStateToCad,
   sum,
   type AccountDayTitresPnLState,
 } from "./comptes-accounts-logic";
+
+const subscribeNoop = () => () => {};
+
+function readStoredReconPreference(): boolean {
+  try {
+    const raw = localStorage.getItem(RECON_COLUMNS_STORAGE_KEY);
+    return raw === "1" || raw === "true";
+  } catch {
+    return false;
+  }
+}
 
 function dayTitresSignedClass(amount: number) {
   if (amount > 0) return "text-emerald-700";
@@ -430,21 +438,23 @@ export function ComptesPageClient(props: ComptesPageClientProps) {
     Object.entries(dayTitresRecord),
   );
 
-  const [showRecon, setShowRecon] = useState(false);
-  const [storedReady, setStoredReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(RECON_COLUMNS_STORAGE_KEY);
-      setShowRecon(raw === "1" || raw === "true");
-    } catch {
-      setShowRecon(false);
-    }
-    setStoredReady(true);
-  }, []);
+  // Préférence stockée lue via useSyncExternalStore : pas de setState dans un effet,
+  // et le rendu serveur garde `false` (aucun décalage d'hydratation).
+  const storedShowRecon = useSyncExternalStore(
+    subscribeNoop,
+    readStoredReconPreference,
+    () => false,
+  );
+  const storedReady = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+  const [showReconOverride, setShowReconOverride] = useState<boolean | null>(null);
+  const showRecon = showReconOverride ?? storedShowRecon;
 
   const persist = useCallback((next: boolean) => {
-    setShowRecon(next);
+    setShowReconOverride(next);
     try {
       localStorage.setItem(RECON_COLUMNS_STORAGE_KEY, next ? "1" : "0");
     } catch {

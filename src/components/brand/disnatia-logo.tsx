@@ -23,6 +23,7 @@ export function DisnatiaLogo({
     .trim();
 
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- petite image statique de /public, servie telle quelle (pas de pipeline next/image)
     <img
       src={SRC}
       width={NATURAL_W}

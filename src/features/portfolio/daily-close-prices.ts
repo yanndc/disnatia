@@ -6,7 +6,6 @@ import {
   isoDateInToronto,
   previousTradingDayIso,
   priorSessionDateIso,
-  referenceTradingSessionDayIso,
 } from "@/lib/market/equity-session";
 import type { YahooQuotePriceRow } from "@/lib/market/yahoo-quote";
 import {
@@ -245,7 +244,7 @@ export async function ensureDailyClosesPersistedForPairs(
   const sortedDates = [...dates].toSorted();
   const fromDate = sortedDates[0]!;
   const toDate = sortedDates.at(-1)!;
-  let closeMap = await loadDailyCloseMap(pairs, fromDate, toDate);
+  const closeMap = await loadDailyCloseMap(pairs, fromDate, toDate);
   const missing = pairsMissingCloses(pairs, closeMap, dates);
   if (missing.length === 0) return 0;
 

@@ -14,10 +14,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-function applyAccountScope<T extends { accountKey: string }>(rows: T[], allowed: Set<string>): T[] {
-  return rows.filter((r) => allowed.has(r.accountKey));
-}
-
 export async function GET(request: Request) {
   const apiStartTime = Date.now();
   try {
@@ -35,7 +31,7 @@ export async function GET(request: Request) {
       : undefined;
 
     const payloadStartTime = Date.now();
-    let payload = await getPerformanceIndicatorPayload({ accountKeysFilter: accountKeys, includeCashLedger: true });
+    const payload = await getPerformanceIndicatorPayload({ accountKeysFilter: accountKeys, includeCashLedger: true });
     const payloadEndTime = Date.now();
     console.log(`[api] getPerformanceIndicatorPayload took ${payloadEndTime - payloadStartTime}ms`);
     const now = parsePayloadClock(payload.asOfNow);

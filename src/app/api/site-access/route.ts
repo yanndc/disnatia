@@ -5,6 +5,11 @@ import {
   safeInternalPath,
   siteAccessCookieValue,
 } from "@/lib/site-access";
+import { clientIpFromRequest, rateLimit, safeEqual } from "@/lib/security";
+
+/** 10 essais par 15 minutes et par IP : freine un bruteforce sur le mot de passe de site. */
+const LOGIN_MAX_ATTEMPTS = 10;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(request: Request) {
   const configured = getSiteAccessPassword();
@@ -12,6 +17,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Verrouillage site non configuré." },
       { status: 503 },
+    );
+  }
+
+  const limit = rateLimit(`site-access:${clientIpFromRequest(request)}`, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Trop de tentatives. Réessaie dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
     );
   }
 
@@ -23,7 +36,7 @@ export async function POST(request: Request) {
   }
 
   const submitted = (body.password ?? "").trim();
-  if (submitted !== configured) {
+  if (!safeEqual(submitted, configured)) {
     return NextResponse.json({ error: "Mot de passe incorrect." }, { status: 401 });
   }
 

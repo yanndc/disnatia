@@ -107,7 +107,7 @@ Si tu modifies le schéma Prisma après avoir lancé `pnpm dev`, relance ensuite
 
 ## Rapport fin de journée par courriel
 
-Envoi automatique d’un courriel HTML après chaque **jour ouvré** (lun–ven, heure Toronto), entre **17 h 15 et 19 h 00** — hors week-end, sans calendrier de jours fériés.
+Envoi automatique d’un courriel HTML après chaque **jour ouvré** (lun–ven, heure Toronto), **planifié par GitHub Actions** (`0 21 * * 1-5`, ≈ 17 h Toronto) — hors week-end, sans calendrier de jours fériés. Le serveur n’a plus de fenêtre horaire : l’unicité repose sur la date de séance.
 
 ### Checklist (dans l’ordre)
 
@@ -148,7 +148,7 @@ Envoi automatique d’un courriel HTML après chaque **jour ouvré** (lun–ven,
      -H "Authorization: Bearer VOTRE_CRON_SECRET"
    ```
 
-   (`?force=1` uniquement si `NODE_ENV=development` — ignore la fenêtre 17 h 15–19 h ; en prod, pas de raccourci.)
+   (`?force=1` ignore seulement l’idempotence « déjà envoyé » — utile pour un test manuel ; exige `CRON_SECRET` dans tous les environnements.)
 
 ### Comportement
 
@@ -156,8 +156,7 @@ Envoi automatique d’un courriel HTML après chaque **jour ouvré** (lun–ven,
 - **Analyse Pinocchio (IA)** : si `OPENAI_API_KEY` est définie, une section « Analyse Pinocchio — tendances et signaux » (GPT-4.1 + mêmes outils que le chat `/insights`) est générée en tête de courriel : tendances qui s'installent et changements à envisager; toute recommandation prescriptive est suivie d'une note « à contre-vérifier ». Sujets exclus : aucun conseil sur la répartition Canada/États-Unis ni sur le fort poids du S&P 500 détenus via titres d'index (constat permis, conseil interdit). Tout conseil s'appuie sur des experts reconnus (ex. analystes du journal *Les Affaires*) cités via `searchWebSources`. En cas d'échec ou d'absence de clé, le rapport part sans cette section.
 - **Données** : rafraîchit les cours live + clôtures de séance avant génération du rapport.
 - **Doublon** : un seul envoi par date de séance (`referenceTradingSessionDay`, Toronto) ; second appel → `{ "skipped": true, "reason": "already_sent" }`.
-- **Hors fenêtre / week-end** : `{ "skipped": true, "reason": "hors_fenetre_envoi" }` (normal si tu appelles le cron à la main en dehors des heures).
-- **Route cron** : `/api/cron/` est exclue du verrou `SITE_ACCESS_PASSWORD` ; la sécurité repose sur `CRON_SECRET`.
+- **Route cron** : `/api/cron/` est exclue du verrou `SITE_ACCESS_PASSWORD` ; la sécurité repose sur `CRON_SECRET` (comparaison en temps constant ; 503 si le secret manque sur le serveur).
 
 ### Fichiers utiles
 

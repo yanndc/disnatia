@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
-import { sanitizePortfolioOwner, portfolioOwnerKey, portfolioOwnersMatch } from "@/lib/portfolio/sanitize-portfolio-owner";
-import { resolveNonFinancialAssetOwnerShares } from "@/lib/portfolio/non-financial-asset-owner-shares";
+import { portfolioOwnerKey, portfolioOwnersMatch } from "@/lib/portfolio/sanitize-portfolio-owner";
 import { buildOwnerDimensionResolver } from "@/lib/portfolio/owner-dimension-resolver";
 import { listExternalAccountsWithLatest } from "./external-accounts-queries";
 import { listNonFinancialAssetsWithLatest } from "./non-financial-assets-queries";
@@ -655,7 +654,8 @@ export async function getImportHistory() {
     );
     const fromTx = [...(txKeysByImport.get(imp.id) ?? [])];
     const linkedAccountKeys = [...new Set([...fromAccounts, ...fromTx])];
-    const { accounts: _accounts, ...rest } = imp;
+    const rest = { ...imp };
+    delete (rest as { accounts?: unknown }).accounts;
     return { ...rest, linkedAccountKeys };
   });
 }

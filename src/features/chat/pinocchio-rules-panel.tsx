@@ -26,7 +26,7 @@ export function PinocchioRulesPanel({ className }: { className?: string }) {
           }
           return;
         }
-        const data = (await res.json()) as { body: string; updatedAt: string };
+        const data = (await res.json()) as { body: string; updatedAt: string | null };
         if (!cancelled) {
           setBody(data.body);
           setUpdatedAt(data.updatedAt);

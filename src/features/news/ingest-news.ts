@@ -23,6 +23,7 @@ import {
   ensureNewsSourcesSeeded,
 } from "./news-sources";
 import { parseFeedXml } from "./rss-parser";
+import { assertPublicHttpUrl } from "@/lib/security";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const MAX_ITEMS_PER_RUN = 400;
@@ -81,7 +82,10 @@ type PreparedEntry = {
 };
 
 async function fetchFeedXml(url: string): Promise<string> {
-  const response = await fetch(url, {
+  // Anti-SSRF : un flux saisi à la main ne doit pas pouvoir viser le réseau interne
+  // ni les métadonnées cloud (169.254.169.254), même si l'URL est stockée en base.
+  const safeUrl = assertPublicHttpUrl(url).toString();
+  const response = await fetch(safeUrl, {
     headers: {
       "User-Agent": USER_AGENT,
       Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",

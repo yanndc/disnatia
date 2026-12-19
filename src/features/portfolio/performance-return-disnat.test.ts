@@ -11,7 +11,6 @@ import {
 import { uniquePortfolioOwners } from "@/lib/portfolio/sanitize-portfolio-owner";
 import {
   DISNAT_RETURNS_BENCHMARK,
-  DISNAT_RETURN_TOLERANCE_PCT,
   DISNAT_RETURN_TOLERANCE_STRICT_PCT,
 } from "./fixtures/disnat-returns-benchmark.fixture";
 

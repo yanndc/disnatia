@@ -30,15 +30,20 @@ import {
 function portfolioImportForJson<T extends { sourceFileContent?: unknown }>(
   row: T,
 ): Omit<T, "sourceFileContent"> {
-  const { sourceFileContent: _omit, ...rest } = row;
+  const rest = { ...row };
+  delete rest.sourceFileContent;
   return rest;
 }
+
+/** Garde-fou mémoire/BD pour un fichier importé (Vercel plafonne déjà le corps de requête). */
+const MAX_IMPORT_FILE_BYTES = 15 * 1024 * 1024;
 
 export async function GET() {
   try {
     const imports = await getImportHistory();
     return NextResponse.json({ imports });
-  } catch {
+  } catch (error) {
+    console.error("Historique des imports indisponible", error);
     return NextResponse.json({ imports: [] });
   }
 }
@@ -53,6 +58,13 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Aucun fichier reçu." },
       { status: 400 },
+    );
+  }
+
+  if (file.size > MAX_IMPORT_FILE_BYTES) {
+    return NextResponse.json(
+      { error: "Fichier trop volumineux (maximum 15 Mo)." },
+      { status: 413 },
     );
   }
 

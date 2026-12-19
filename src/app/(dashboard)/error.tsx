@@ -17,8 +17,8 @@ export default function DashboardError({
         Impossible de charger les données
       </h2>
       <p className="max-w-md text-sm text-slate-500">
-        La connexion à la base de données a échoué.{" "}
-        {error.message ? `Détail : ${error.message.slice(0, 200)}` : ""}
+        La connexion à la base de données a échoué. Réessaie dans un instant.
+        {error.digest ? ` (référence : ${error.digest.slice(0, 40)})` : ""}
       </p>
       <button
         type="button"

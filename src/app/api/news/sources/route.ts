@@ -4,6 +4,14 @@ import type { NewsCategory } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { ensureNewsSourcesSeeded } from "@/features/news/news-sources";
 import { getNewsSourcesWithStats } from "@/features/news/queries";
+import { isPublicHttpUrl } from "@/lib/security";
+
+/** URL de flux : http(s) publique uniquement (anti-SSRF, cf. `fetchFeedXml`). */
+const publicFeedUrl = z
+  .string()
+  .url()
+  .max(600)
+  .refine(isPublicHttpUrl, { message: "URL de flux non publique (hôte interne refusé)." });
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +26,7 @@ const CATEGORIES = [
 
 const createSchema = z.object({
   name: z.string().min(2).max(120),
-  feedUrl: z.string().url().max(600),
+  feedUrl: publicFeedUrl,
   homepageUrl: z.union([z.string().url().max(600), z.literal("")]).optional(),
   language: z.enum(["fr", "en"]).optional(),
   category: z.enum(CATEGORIES).optional(),

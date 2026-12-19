@@ -72,8 +72,8 @@ export function MarketIndicesTicker() {
   }, []);
 
   useEffect(() => {
-    void refresh(true);
-
+    // Premier appel différé : refuse un setState synchrone dans le corps de l'effet.
+    const initialTimer = window.setTimeout(() => void refresh(true), 0);
     const refreshTimer = window.setInterval(() => void refresh(true), REFRESH_INTERVAL_MS);
     const clockTimer = window.setInterval(() => setNowMs(Date.now()), 60_000);
 
@@ -85,6 +85,7 @@ export function MarketIndicesTicker() {
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
+      window.clearTimeout(initialTimer);
       window.clearInterval(refreshTimer);
       window.clearInterval(clockTimer);
       document.removeEventListener("visibilitychange", onVisibility);

@@ -11,15 +11,14 @@ const putSchema = z.object({
 });
 
 export async function GET() {
-  const row = await prisma.pinocchioAgentRules.upsert({
+  // Lecture seule (pas d'upsert sur un GET : un GET ne doit jamais écrire en base).
+  const row = await prisma.pinocchioAgentRules.findUnique({
     where: { id: "default" },
-    create: { id: "default", body: "" },
-    update: {},
     select: { body: true, updatedAt: true },
   });
   return NextResponse.json({
-    body: row.body,
-    updatedAt: row.updatedAt.toISOString(),
+    body: row?.body ?? "",
+    updatedAt: row?.updatedAt.toISOString() ?? null,
   });
 }
 

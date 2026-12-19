@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { runNewsIngestion } from "@/features/news/ingest-news";
+import { hasValidBearerToken } from "@/lib/security";
 
 export const maxDuration = 300;
 
 function verifyCronSecret(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return hasValidBearerToken(request, process.env.CRON_SECRET);
 }
 
 /**
@@ -16,7 +15,8 @@ function verifyCronSecret(request: NextRequest): boolean {
  */
 export async function POST(request: NextRequest) {
   if (!process.env.CRON_SECRET?.trim()) {
-    return NextResponse.json({ skipped: true, reason: "CRON_SECRET manquant" });
+    // Erreur franche (et non 200 « skipped ») : un cron mal configuré doit échouer visiblement.
+    return NextResponse.json({ error: "CRON_SECRET manquant sur le serveur." }, { status: 503 });
   }
   if (!verifyCronSecret(request)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });

@@ -61,50 +61,6 @@ function latestSnapshotByAccount(payload: PerformanceIndicatorPayload): Map<stri
   return byAccount;
 }
 
-type TickerRow = {
-  ticker: string;
-  securityName: string;
-  currency: string;
-  changePerShare: number;
-  dayGainCad: number;
-};
-
-function buildSessionRows(payload: PerformanceIndicatorPayload, accountKeys: Set<string>): TickerRow[] {
-  const buckets = new Map<string, { ticker: string; securityName: string; currency: string; quantity: number; gainNative: number }>();
-  for (const row of payload.enrichedHoldings) {
-    if (!accountKeys.has(row.accountKey)) continue;
-    if (row.quoteChangePerShare === null || row.displayDayGainLoss === null) continue;
-    const key = `${row.ticker}|${row.currency}`;
-    const prev = buckets.get(key);
-    if (prev) {
-      prev.quantity += row.quantity;
-      prev.gainNative += row.displayDayGainLoss;
-      if (row.securityName.length > prev.securityName.length) prev.securityName = row.securityName;
-    } else {
-      buckets.set(key, {
-        ticker: row.ticker,
-        securityName: row.securityName || row.ticker,
-        currency: row.currency,
-        quantity: row.quantity,
-        gainNative: row.displayDayGainLoss,
-      });
-    }
-  }
-
-  const rows: TickerRow[] = [];
-  for (const b of buckets.values()) {
-    if (!Number.isFinite(b.gainNative) || b.quantity <= 0) continue;
-    rows.push({
-      ticker: b.ticker,
-      securityName: b.securityName,
-      currency: b.currency,
-      changePerShare: b.gainNative / b.quantity,
-      dayGainCad: toCadEquivalent(b.gainNative, b.currency, payload.usdToCad),
-    });
-  }
-  return rows;
-}
-
 export function OverviewFilteredSections({
   payload,
   baseNonFinancialAssetsCad,
@@ -286,6 +242,7 @@ export function OverviewFilteredSections({
     return () => {
       cancelled = true;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- marketScopeKey est dérivé de marketScopedAccountKeys
   }, [marketScopeKey]);
 
   const control = useMemo(() => {

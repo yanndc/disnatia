@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,18 +10,19 @@ import type { DashboardNavItem } from "./dashboard-navigation";
 import { dashboardNavIcons } from "./dashboard-nav-icons";
 import { NavBadge } from "./nav-badge";
 
+const subscribeNoop = () => () => {};
+
 export function MobileNav({ items }: { items: DashboardNavItem[] }) {
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // Le menu est mémorisé par route : il se referme seul au changement de page, sans effet.
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const pathname = usePathname();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  const open = openPath !== null && openPath === pathname;
+  const setOpen = (next: boolean) => setOpenPath(next ? pathname : null);
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -39,7 +40,7 @@ export function MobileNav({ items }: { items: DashboardNavItem[] }) {
         className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
         aria-expanded={open}
         aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
       >
         {open ? <X className="size-5" /> : <Menu className="size-5" />}
       </button>

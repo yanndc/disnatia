@@ -2,6 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { NewsCategory } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { isPublicHttpUrl } from "@/lib/security";
+
+/** URL de flux : http(s) publique uniquement (anti-SSRF, cf. `fetchFeedXml`). */
+const publicFeedUrl = z
+  .string()
+  .url()
+  .max(600)
+  .refine(isPublicHttpUrl, { message: "URL de flux non publique (hôte interne refusé)." });
 
 const CATEGORIES = [
   "MARKETS",
@@ -14,7 +22,7 @@ const CATEGORIES = [
 
 const patchSchema = z.object({
   name: z.string().min(2).max(120).optional(),
-  feedUrl: z.string().url().max(600).optional(),
+  feedUrl: publicFeedUrl.optional(),
   homepageUrl: z.union([z.string().url().max(600), z.literal(""), z.null()]).optional(),
   language: z.enum(["fr", "en"]).optional(),
   category: z.enum(CATEGORIES).optional(),

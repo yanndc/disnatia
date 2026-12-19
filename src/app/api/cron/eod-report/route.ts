@@ -7,14 +7,12 @@ import {
   eodReportSessionDate,
   runEodReportJob,
 } from "@/features/reports/send-eod-report";
+import { hasValidBearerToken } from "@/lib/security";
 
 export const maxDuration = 300;
 
 function verifyCronSecret(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  const auth = request.headers.get("authorization");
-  return auth === `Bearer ${secret}`;
+  return hasValidBearerToken(request, process.env.CRON_SECRET);
 }
 
 function missingEnvReason(): string | null {

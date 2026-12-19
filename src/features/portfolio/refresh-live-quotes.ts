@@ -6,7 +6,6 @@ import { fetchYahooQuotesBySymbol } from "@/lib/market/yahoo-quote";
 import {
   persistQuoteSessionCloses,
 } from "@/features/portfolio/daily-close-prices";
-import { getUsdCadRateNear } from "@/lib/fx/latest-usd-cad-rate";
 import { isoDateInToronto, priorSessionDateIso } from "@/lib/market/equity-session";
 import { ensureDailyClosesPersistedForPairs } from "@/features/portfolio/daily-close-prices";
 import { recomputeAndPersistSessionGains } from "@/features/portfolio/performance-session-gains";

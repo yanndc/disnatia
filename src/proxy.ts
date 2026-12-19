@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SITE_ACCESS_COOKIE, getSiteAccessPassword, siteAccessCookieValue } from "@/lib/site-access";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const password = getSiteAccessPassword();
   if (!password) {
     return NextResponse.next();
