@@ -17,6 +17,7 @@
     "news:refresh": "npx tsx scripts/refresh-news.ts",
     "backfill:owners": "npx tsx scripts/backfill-owner-portfolio-dimension.ts",
     "backfill:tx-dates": "npx tsx scripts/backfill-tx-trade-date.ts",
+    "retention:imports": "npx tsx scripts/prune-import-sources.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",

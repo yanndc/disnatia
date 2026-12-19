@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { backfillMarketHistory } from "@/features/portfolio/backfill-market-history";
+import { pruneImportSourceFiles } from "@/features/portfolio/import-source-retention";
 import { getPerformanceIndicatorPayload } from "@/features/portfolio/performance-indicator-queries";
 import {
   checkSessionDataIntegrity,
@@ -59,7 +60,15 @@ export async function POST(request: NextRequest) {
     await getPerformanceIndicatorPayload({ includeCashLedger: false }).catch((cause) => {
       console.warn("[cron:backfill-market-history] performance snapshots", cause);
     });
-    return NextResponse.json(result);
+    // Rétention : purge quotidienne des fichiers source bruts au-delà de la durée conservée.
+    const importSources = await pruneImportSourceFiles().catch((cause) => {
+      console.warn("[cron:backfill-market-history] purge fichiers source", cause);
+      return null;
+    });
+    return NextResponse.json({
+      ...result,
+      importSourceFilesPruned: importSources?.pruned ?? 0,
+    });
   } catch (cause) {
     const message =
       cause instanceof Error

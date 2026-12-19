@@ -69,6 +69,7 @@ Pour exécuter uniquement les tests de performance :
 pnpm run test:performance
 ```
 
+- La CI GitHub (`.github/workflows/ci.yml`) enchaîne `pnpm lint`, `pnpm exec tsc --noEmit` et `pnpm test` à chaque push sur `main` et sur les pull requests ; les suites qui exigent Postgres sont ignorées automatiquement sans `DATABASE_URL`.
 - `pnpm lint` utilise ESLint pour vérifier le style, les règles statiques et certains problèmes de code.
 - `pnpm test` utilise `tsx --test` et les tests natifs `node:test` pour vérifier le comportement.
 - ESLint est maintenu en version 9 : `eslint-plugin-react@7.37.5`, chargé par `eslint-config-next`, n'offre pas encore de support officiel ESLint 10. Une compatibilité ESLint 10 est en préparation chez les auteurs, mais les overrides publiés restent temporaires.
@@ -246,6 +247,14 @@ Deux contrôles de cohérence, sans ressaisie de montants :
 
 - **Valeur** — carte « Écart vs Disnat » sur `/overview` : valeur recalculée (positions projetées × cours + encaisse) comparée au dernier export portefeuille (`portfolio_account_states`), global et par compte. Seuils : vert ≤ 0,5 %, ambre ≤ 2 %, rouge au-delà. L'import d'un fichier portefeuille (ou la page `portefeuille-ALL-ALL.csv`) remet la référence à jour.
 - **Rendement** — onglet `/imports?tab=returns` : on colle le tableau *Rendement de portefeuille → Rendement par client* (une ligne par client + 6 périodes). Les codes clients sont déduits du préfixe des comptes (`5KFZE`, `5L3AP`). La comparaison recale le TWR de l'app sur la date de référence Disnat, affiche l'écart en points et supprime chaque valeur individuellement. Table `disnat_performance_references`, API `GET|POST|DELETE /api/performance/references`.
+
+## Rétention des fichiers source
+
+Les octets bruts des fichiers importés (relevés Disnat, colonne `portfolio_imports.source_file_content`) sont **purgés après 90 jours** : `source_file_content = NULL`, `source_file_kept = false`. Les données structurées (comptes, positions, transactions) ne sont pas touchées.
+
+- Purge quotidienne : le cron `.github/workflows/market-history-cron.yml` → `POST /api/cron/backfill-market-history` renvoie le compteur `importSourceFilesPruned`.
+- Purge manuelle : `pnpm retention:imports` (surcharge de la durée : `IMPORT_SOURCE_RETENTION_DAYS=30 pnpm retention:imports`).
+- Logique : [`src/features/portfolio/import-source-retention.ts`](src/features/portfolio/import-source-retention.ts).
 
 ## Limites connues V1
 
