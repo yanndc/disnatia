@@ -64,12 +64,15 @@ export function reconciliationAsOf(reportDate: string): string {
 }
 
 /**
- * Midi local du jour ISO d'un rapport — sert à calculer les bornes de période **à cette date**.
- * (`parseIsoDateLocal` ne lit pas un horodatage avec fuseau et renvoyait une date invalide.)
+ * Midi **heure de Toronto** du jour ISO d'un rapport — sert à calculer les bornes de période
+ * **à cette date**. `Date.UTC(y, m, d, 17)` correspond à 12 h à Toronto en hiver (EST) et 13 h
+ * en été (EDT) : toujours le même jour calendaire à Toronto et après l'ouverture (9 h 30),
+ * quel que soit le fuseau du serveur (Vercel tourne en UTC, un midi « local » y tombait avant
+ * l'ouverture et décalait la séance de référence d'un jour).
  */
 function reportDateNoon(isoDate: string): Date {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year!, (month ?? 1) - 1, day ?? 1, 12, 0, 0, 0);
+  return new Date(Date.UTC(year!, (month ?? 1) - 1, day ?? 1, 17, 0, 0, 0));
 }
 
 /** Dates de rapport disponibles : imports portefeuille + captures du favori, plus récentes d'abord. */
